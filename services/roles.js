@@ -76,6 +76,20 @@ export const MONTHLY_REPORT_EMAILS = new Set([
 export const canSeeMonthlyReports = (user) =>
   user?.role === "manager" && MONTHLY_REPORT_EMAILS.has(String(user?.email ?? "").trim().toLowerCase());
 
+// Matryca odpowiedzialności całego zespołu (/odpowiedzialnosci) — podgląd i edycja.
+// Na razie dwa imienne konta. Osobna lista, choć dziś taka sama jak wyżej: dostęp
+// do ocen i do podziału obowiązków to dwie różne decyzje i rozszerzenie jednej
+// nie może po cichu otworzyć drugiej. Własny, udostępniony opis pracownik widzi
+// na swoim profilu i tego predykatu nie potrzebuje.
+export const RESPONSIBILITY_EMAILS = new Set([
+  "michal.sypniewski@forcom.com.pl",
+  "robert.szczepanski@forcom.com.pl",
+]);
+
+/** @param {{role?: string, email?: string}|null|undefined} user token z getActiveToken albo session.user */
+export const canManageResponsibilities = (user) =>
+  user?.role === "manager" && RESPONSIBILITY_EMAILS.has(String(user?.email ?? "").trim().toLowerCase());
+
 // Eksport wpisów — jak przy czasach pracy, wyłącznie kierownik.
 export const canExportTasks = (role) => role === "manager";
 

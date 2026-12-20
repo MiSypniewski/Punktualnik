@@ -1925,6 +1925,45 @@ Aplikacja nie ma grafiku, wymiaru etatu ani daty zatrudnienia. U osoby na częś
 etatu albo przyjętej w trakcie miesiąca „dni bez ewidencji” są zawyżone,
 a frekwencja zaniżona.
 
+## Odpowiedzialności — `/odpowiedzialnosci`
+
+Kto za co odpowiada i kto go w tym zastępuje. Całość (podgląd i edycja) jest wyłącznie
+dla kont z listy `RESPONSIBILITY_EMAILS` w `services/roles.js` — predykat
+`canManageResponsibilities`. Pozostali, także inni kierownicy, dostają 404 na stronach
+i 403 w API. Lista jest osobna od `MONTHLY_REPORT_EMAILS`, choć dziś zawiera te same
+adresy: dostęp do ocen i do podziału obowiązków to dwie różne decyzje.
+Zasięg sekcyjny (`services/scope.js`) celowo tu nie działa — to rozpiska całego zespołu.
+
+- **Schemat** (`/odpowiedzialnosci`) — szczyt, kolumny, podgrupy i karty. „Pokaż tematy”
+  rozwija na kartach wszystkie tematy z zastępcami, „Zmień układ” pozwala dodawać,
+  przestawiać i usuwać karty oraz grupy. Karta bez osoby to wakat. Czynne konto bez
+  karty trafia do „Poza schematem”. Grupy nie mają związku z tabelą `Sections`.
+- **Osoba** (`/odpowiedzialnosci/[id]`) — rola w skrócie, tematy z opisem i osobą
+  zastępującą, lista tematów, w których ta osoba zastępuje innych.
+- **Profil pracownika** (`/users/[id]`, własne imię w pasku) — sekcja „Za co odpowiadam”,
+  tylko do odczytu i tylko własna.
+
+**Szkic i udostępnienie.** Opis jest szkicem, dopóki na stronie osoby nie zaznaczy się
+„Udostępnij ten opis pracownikowi”. Szkic nie opuszcza serwera: pracownik widzi samą
+informację, że opisu jeszcze nie ma. Po udostępnieniu każda zmiana jest widoczna od razu.
+
+Temat, którego zastępca ma nieaktywne konto, liczy się jako „bez zastępcy”.
+
+Tabele: `ResponsibilityProfiles`, `Responsibilities`, `OrgGroups`, `OrgCards` (DDL
+w `services/responsibilitiesSchema.cjs`, wspólny dla aplikacji i skryptu importu).
+`user-delete` kasuje opis i karty razem z kontem, także przy `--scal-z` — opis duplikatu
+nie przechodzi na konto docelowe. W cudzych tematach zastępstwo wraca do „nie ustalono”.
+
+### Pierwsze wczytanie
+
+```bash
+node scripts/odpowiedzialnosci-import.js data/plik.json            # próba, nic nie zapisuje
+node scripts/odpowiedzialnosci-import.js data/plik.json --zapisz
+```
+
+Plik opisuje ludzi, więc leży w `data/`, poza repozytorium. Skrypt niczego nie nadpisuje:
+pomija osoby, które mają już opis, i schemat, jeśli istnieje. Wszystko wchodzi jako szkic.
+
 ## Formaty plików w eksportach
 
 Każdy eksport wydaje ten sam zestaw kolumn w dwóch formatach — wybiera je
@@ -2205,7 +2244,7 @@ Kierownik widzi pasek w **dwóch podpisanych grupach** (od października 2026):
 | Grupa | W pasku | Pod przyciskiem menu |
 | --- | --- | --- |
 | **Moje** — własny czas i własne wnioski | Zadania, Nadgodziny, Urlopy | Moja sekcja, Filtr GAM |
-| **Zespół** — cudze dane i decyzje | Dziś, Wnioski, Raport zadań | Projekty, Karty czasu |
+| **Zespół** — cudze dane i decyzje | Dziś, Wnioski, Raport zadań | Projekty, Karty czasu, Podsumowania, Odpowiedzialności (dwa ostatnie tylko dla imiennych kont) |
 
 Wcześniej wszystko stało w jednym rzędzie na przemian, a wnioski pracowników
 miały dwie pozycje o mylących nazwach: „Wnioski” (tylko nadgodziny)
