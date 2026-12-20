@@ -6,7 +6,9 @@ import Button from "../../components/ui/button";
 import { Field, Input } from "../../components/ui/field";
 import Alert from "../../components/ui/alert";
 import PageHeader from "../../components/ui/pageHeader";
+import ResponsibilityList from "../../components/responsibilityList";
 import { canTrackTasks } from "../../services/roles";
+import { ownResponsibilities } from "../../services/responsibilities";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/router";
 import Link from "next/link";
@@ -41,6 +43,8 @@ export const getServerSideProps = async (context) => {
     props: {
       userData,
       id: context.params.id,
+      // Tylko własny opis i tylko udostępniony — szkic nie wychodzi z serwera.
+      responsibilities: ownResponsibilities(token.userID),
     },
   };
 };
@@ -54,7 +58,7 @@ const ERROR_MESSAGES = {
   user_not_found: "Nie znaleziono konta. Zaloguj się ponownie.",
 };
 
-export default function UserData({ userData, id }) {
+export default function UserData({ userData, id, responsibilities }) {
   const { data: session, status } = useSession();
   const user = { ...userData[0] };
   const router = useRouter();
@@ -132,6 +136,13 @@ export default function UserData({ userData, id }) {
         title={`${user.name} ${user.surname}`}
         description={`${user.email} · dział: ${user.section}`}
       />
+
+      {canTrackTasks(user.role) && (
+        <section className="mb-10">
+          <h2 className="mb-4 text-sm font-bold uppercase tracking-signage">Za co odpowiadam</h2>
+          <ResponsibilityList sheet={responsibilities} />
+        </section>
+      )}
 
       <h2 className="mb-4 text-sm font-bold uppercase tracking-signage">Zmiana hasła</h2>
 

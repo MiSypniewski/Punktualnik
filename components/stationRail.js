@@ -17,6 +17,7 @@ import {
   canSeeTeamTasks,
   canApproveLeave,
   canSeeMonthlyReports,
+  canManageResponsibilities,
 } from "../services/roles";
 import { fetchLive, PENDING_KEY, PENDING_POLL_MS } from "../utils/live";
 
@@ -147,6 +148,17 @@ const navItems = (user, pending) => {
       href: "/zadania/podsumowanie",
       match: ["/zadania/podsumowanie", "/zadania/podsumowanie/[id]"],
       label: "Podsumowania",
+      group: "zespol",
+      secondary: true,
+    });
+
+  // Kto za co odpowiada i kto kogo zastępuje — wyłącznie dwa imienne konta.
+  // Pracownik ogląda swój opis na profilu, pod własnym imieniem w pasku.
+  if (canManageResponsibilities(user))
+    items.push({
+      href: "/odpowiedzialnosci",
+      match: ["/odpowiedzialnosci", "/odpowiedzialnosci/[id]"],
+      label: "Odpowiedzialności",
       group: "zespol",
       secondary: true,
     });

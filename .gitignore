@@ -49,3 +49,6 @@ yarn-error.log*
 # Raporty HR prawdziwych pracowników — wzór do pracy nad /zadania/podsumowanie,
 # nie część aplikacji.
 /przykladowe_raport/
+
+# Arkusze z pensjami — dane płacowe, nigdy do repozytorium
+/pensje*.xlsx
