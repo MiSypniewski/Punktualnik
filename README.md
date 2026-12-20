@@ -1964,6 +1964,32 @@ node scripts/odpowiedzialnosci-import.js data/plik.json --zapisz
 Plik opisuje ludzi, więc leży w `data/`, poza repozytorium. Skrypt niczego nie nadpisuje:
 pomija osoby, które mają już opis, i schemat, jeśli istnieje. Wszystko wchodzi jako szkic.
 
+### Pensje i umowy
+
+Dostęp ma wyłącznie `SALARY_EMAILS` (`canSeeSalaries` w `services/roles.js`) — osobna lista
+od `RESPONSIBILITY_EMAILS`, żeby dopuszczenie kogoś do schematu nie pokazało mu zarobków.
+Pozostali dostają 403 w API; pracownik nie widzi nawet własnej pensji.
+
+- **Schemat** — pole „Pokaż pensje i umowy”: obecna pensja, miesiąc ostatniej podwyżki,
+  rodzaj umowy i data jej końca. Kwoty są pobierane dopiero po zaznaczeniu, a wybór nie
+  jest zapamiętywany: każde wejście zaczyna się bez nich.
+- **Osoba** — umowa i cała historia, z dodawaniem, poprawianiem i usuwaniem wpisów.
+  **Tu kwoty widać od razu**, także po kliknięciu karty przy odznaczonym polu.
+
+Wpis obowiązuje od swojego miesiąca; przyszły jest „zaplanowany” i nie zmienia obecnej
+pensji. Kwoty są miesięczne, w pełnych złotych. Nieznana data końca umowy to
+„nieuzupełniona”, a nie „na czas nieokreślony”.
+
+Tabele: `SalaryChanges`, `EmploymentContracts` (`services/salariesSchema.cjs`). `user-delete`
+kasuje je razem z kontem, także przy `--scal-z`. Są w każdej kopii bazy, jawnym tekstem.
+
+```bash
+node scripts/pensje-import.js data/plik.xlsx --zlecenie a@b.pl,c@d.pl            # próba
+node scripts/pensje-import.js data/plik.xlsx --zlecenie a@b.pl,c@d.pl --zapisz
+```
+
+Skrypt niczego nie nadpisuje. Arkusz (`/pensje*.xlsx`) jest w `.gitignore`.
+
 ## Formaty plików w eksportach
 
 Każdy eksport wydaje ten sam zestaw kolumn w dwóch formatach — wybiera je

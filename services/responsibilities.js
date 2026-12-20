@@ -192,14 +192,15 @@ export const parseProfile = (input) => {
 /**
  * Wspólna bramka tras /api/odpowiedzialnosci. Zwraca podpis zalogowanego albo
  * null, gdy odpowiedź (401/403/405) została już wysłana.
+ * `allowed` podmienia listę uprawnionych — używa tego services/salaries.js.
  */
-export const requireEditor = async (req, res, methods) => {
+export const requireEditor = async (req, res, methods, allowed = canManageResponsibilities) => {
   const token = await getActiveToken(req);
   if (!token) {
     res.status(401).json({ error: "not_authorized" });
     return null;
   }
-  if (!canManageResponsibilities(token)) {
+  if (!allowed(token)) {
     res.status(403).json({ error: "permission_denied" });
     return null;
   }

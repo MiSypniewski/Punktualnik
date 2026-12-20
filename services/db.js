@@ -10,6 +10,7 @@ import { now as appNow, TS_FORMAT } from "./workday";
 // modułu liczącego PBKDF2 tylko po jedną stałą.
 import { LEGACY_PARAMS } from "./passwordParams.cjs";
 import { RESPONSIBILITIES_DDL } from "./responsibilitiesSchema.cjs";
+import { SALARIES_DDL } from "./salariesSchema.cjs";
 
 // Lokalna baza SQLite. Ścieżkę można nadpisać zmienną SQLITE_PATH
 // (przydatne na Mikrusie, np. na wolumenie trwałym poza katalogiem aplikacji).
@@ -842,6 +843,8 @@ const createDb = () => {
 
     -- Matryca odpowiedzialności i schemat zespołu.
     ${RESPONSIBILITIES_DDL}
+    -- Pensje i umowy.
+    ${SALARIES_DDL}
 
     CREATE INDEX IF NOT EXISTS idx_times_user_data    ON Times(userID, data);
     CREATE INDEX IF NOT EXISTS idx_times_section_data ON Times(section, data);

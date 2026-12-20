@@ -6,6 +6,7 @@ import Button, { IconButton } from "./ui/button";
 import Field, { Input, Select } from "./ui/field";
 import UserOptions from "./ui/userOptions";
 import { ArrowDownIcon, ArrowUpIcon, PencilIcon, TrashIcon } from "./ui/icons";
+import { contractLabel, contractTerm, money, monthLabel } from "../utils/salaries";
 import { CARD_NOTE_MAX, CARD_STATUSES, CARD_TITLE_MAX, GROUP_NAME_MAX, plural } from "../utils/responsibilities";
 
 // Schemat zespołu: szczyt, pod nim kolumny, w kolumnach karty albo podgrupy.
@@ -46,7 +47,37 @@ const Coverage = ({ person }) => {
   );
 };
 
-const CardBody = ({ card, showTopics, centered }) => {
+const Pay = ({ pay }) => {
+  const { current, lastRaise, contract } = pay ?? {};
+  // Brutto pierwsze, bo przy części najnowszych wpisów netto nie jest znane.
+  const amounts = current
+    ? [current.gross && `${money(current.gross)} brutto`, current.net && `${money(current.net)} netto`].filter(Boolean)
+    : [];
+  return (
+    <div className="mt-2 pt-2 border-t border-line text-xs leading-snug text-muted space-y-0.5">
+      {current ? (
+        <>
+          <p className="font-mono text-sm font-semibold text-body">{amounts[0]}</p>
+          {amounts[1] && <p className="font-mono">{amounts[1]}</p>}
+          <p>
+            {lastRaise ? `ostatnia podwyżka: ${monthLabel(lastRaise.month)}` : `od ${monthLabel(current.month)}, bez podwyżki`}
+          </p>
+        </>
+      ) : (
+        <p>brak danych o pensji</p>
+      )}
+      {contract?.type ? (
+        <p className={contract.ended ? "text-danger-strong" : undefined}>
+          {contractLabel(contract.type).toLowerCase()} · {contractTerm(contract)}
+        </p>
+      ) : (
+        <p>umowa nieuzupełniona</p>
+      )}
+    </div>
+  );
+};
+
+const CardBody = ({ card, showTopics, centered, pay }) => {
   const { person } = card;
   // Druga karta tej samej osoby nie powtarza jej tematów.
   const main = person && card.status !== "drugi";
@@ -67,6 +98,8 @@ const CardBody = ({ card, showTopics, centered }) => {
           {person && !person.isActive && <Badge tone="danger">Konto nieaktywne</Badge>}
         </p>
       )}
+      {/* pay to null, dopóki nie zaznaczono „Pokaż pensje i umowy”. */}
+      {pay && main && <Pay pay={pay[card.person.userID]} />}
       {showTopics && main && person.topics.length > 0 && <Topics topics={person.topics} />}
     </>
   );
@@ -218,7 +251,7 @@ const Card = ({ card, first, last, centered, ctx }) => {
   if (editing) {
     return (
       <div className={box}>
-        <CardBody card={card} showTopics={ctx.showTopics} centered={centered} />
+        <CardBody card={card} showTopics={ctx.showTopics} centered={centered} pay={ctx.pay} />
         <div className={classNames("mt-2 flex", centered && "justify-center")}>
           <Tools
             name={name}
@@ -246,7 +279,7 @@ const Card = ({ card, first, last, centered, ctx }) => {
   return (
     <Link href={`/odpowiedzialnosci/${card.person.userID}`}>
       <a className={classNames(box, "transition-colors hover:border-accent-strong")}>
-        <CardBody card={card} showTopics={ctx.showTopics} centered={centered} />
+        <CardBody card={card} showTopics={ctx.showTopics} centered={centered} pay={ctx.pay} />
       </a>
     </Link>
   );
@@ -392,15 +425,16 @@ const Column = ({ column, index, count, hasTop, ctx }) => (
  * @param {object[]} props.people konta do wyboru w formularzu karty
  * @param {boolean} props.editing tryb zmiany układu
  * @param {boolean} props.showTopics tematy i zastępcy na każdej karcie
+ * @param {object|null} props.pay skrót pensji i umów wg userID; null = ukryte
  * @param {(path: string, method: string, payload?: object) => Promise<boolean>} props.change
  */
-export default function OrgChart({ chart, people, editing, showTopics, busy, change }) {
+export default function OrgChart({ chart, people, editing, showTopics, pay, busy, change }) {
   const { top, columns, unplaced } = chart;
   const groupOptions = columns.flatMap((c) => [
     { id: c.id, label: c.name },
     ...c.groups.map((g) => ({ id: g.id, label: `${c.name} — ${g.name}` })),
   ]);
-  const ctx = { people, groupOptions, editing, showTopics, busy, change };
+  const ctx = { people, groupOptions, editing, showTopics, pay, busy, change };
 
   return (
     <>

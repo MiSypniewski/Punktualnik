@@ -90,6 +90,18 @@ export const RESPONSIBILITY_EMAILS = new Set([
 export const canManageResponsibilities = (user) =>
   user?.role === "manager" && RESPONSIBILITY_EMAILS.has(String(user?.email ?? "").trim().toLowerCase());
 
+// Pensje i umowy na tym samym schemacie. Trzecia osobna lista, i to najważniejszy
+// powód, żeby ich nie łączyć: dopuszczenie kogoś do podziału obowiązków nie może
+// przy okazji pokazać mu zarobków całego zespołu.
+export const SALARY_EMAILS = new Set([
+  "michal.sypniewski@forcom.com.pl",
+  "robert.szczepanski@forcom.com.pl",
+]);
+
+/** @param {{role?: string, email?: string}|null|undefined} user token z getActiveToken albo session.user */
+export const canSeeSalaries = (user) =>
+  user?.role === "manager" && SALARY_EMAILS.has(String(user?.email ?? "").trim().toLowerCase());
+
 // Eksport wpisów — jak przy czasach pracy, wyłącznie kierownik.
 export const canExportTasks = (role) => role === "manager";
 
