@@ -728,7 +728,7 @@ musiałby sam zajrzeć, albo wpis w logu serwera, którego nie widzi w ogóle.
 
 | Kiedy | Treść |
 |---|---|
-| **Nieobecność wpisana przez kierownika** (L4, urlop na żądanie, urlop zgłoszony telefonicznie) | rodzaj, termin, dni robocze, kto wpisał, adnotacja że wpis jest już zatwierdzony, a przy oddaniu krwi także prośba o [zaświadczenie do kadr](#rodzaje) |
+| **Nieobecność wpisana przez kierownika** (L4, urlop na żądanie, urlop zgłoszony telefonicznie) | rodzaj, termin, dni robocze, kto wpisał, adnotacja że wpis jest już zatwierdzony w Punktualniku **i przypomnienie o obowiązku wypisania urlopu w systemie Comarch** — przy oddaniu krwi zamiast niego prośba o [zaświadczenie do kadr](#rodzaje), przy L4 bez przypomnienia |
 | **Zmiana puli urlopowej** | rok, zmiana ze znakiem (bywa ujemna — to korekta), kto wpisał, uwagi |
 | **Karta czasu: dopisana / poprawiona / usunięta** | dzień, godziny, przy korekcie **„było → jest"**, kto i co zrobił |
 | **Wpis zadania: poprawiony / usunięty cudzy** | dzień, projekt, opis, godziny, wymiar, kto, powód usunięcia |

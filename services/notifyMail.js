@@ -610,12 +610,18 @@ export const notifyAbsenceRecorded = async (absence, owner, actor) => {
     ["Wpisał", kto(actor)],
     ...(absence.reason ? [["Powód", absence.reason]] : []),
     null,
-    // Zdanie o zatwierdzeniu jest prawdziwe i zostaje. Nieprawdziwe było
-    // wrażenie, które zostawiało samo: że sprawa jest zamknięta. Przy oddaniu
-    // krwi nie jest — dlatego prośba o zaświadczenie idzie PRZED nim, żeby nie
-    // zginęła jako dopisek na końcu.
-    ...(requiresCertificate(absence.kind) ? [CERTIFICATE_NOTE] : []),
-    `Wpis jest już zatwierdzony — nie trzeba go składać jako wniosku. Jeśli termin albo rodzaj się nie zgadza, odezwij się do kierownika.`,
+    // Wpis kierownika zamyka sprawę tylko w Punktualniku. Urlop pracownik i tak
+    // musi sam wypisać w Comarchu, a przy oddaniu krwi donieść zaświadczenie —
+    // ten obowiązek idzie PRZED resztą, żeby nie zginął jako dopisek na końcu.
+    // Wyjątkiem jest L4: rozlicza je zwolnienie, pracownik nic nie wypisuje.
+    ...(requiresCertificate(absence.kind)
+      ? [CERTIFICATE_NOTE]
+      : absence.kind === "sick_leave"
+      ? []
+      : [
+          `UWAGA: urlop trzeba jeszcze samodzielnie wypisać w systemie Comarch. Wpis kierownika w Punktualniku nie przenosi się tam sam — bez wpisu w Comarchu urlop nie jest rozliczony.`,
+        ]),
+    `W Punktualniku wpis jest już zatwierdzony i nie wymaga osobnego wniosku. Jeśli termin albo rodzaj się nie zgadza, odezwij się do kierownika.`,
     linkLine("/urlopy", "Moje nieobecności"),
   ]);
 
