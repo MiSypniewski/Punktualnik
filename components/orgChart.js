@@ -277,10 +277,11 @@ const Card = ({ card, first, last, centered, ctx }) => {
     );
   }
   return (
-    <Link href={`/odpowiedzialnosci/${card.person.userID}`}>
-      <a className={classNames(box, "transition-colors hover:border-accent-strong")}>
-        <CardBody card={card} showTopics={ctx.showTopics} centered={centered} pay={ctx.pay} />
-      </a>
+    <Link
+      href={`/odpowiedzialnosci/${card.person.userID}`}
+      className={classNames(box, "transition-colors hover:border-accent-strong")}
+    >
+      <CardBody card={card} showTopics={ctx.showTopics} centered={centered} pay={ctx.pay} />
     </Link>
   );
 };

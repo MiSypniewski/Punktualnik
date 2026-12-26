@@ -92,8 +92,11 @@ const Row = ({ item, busy, onDecide }) => (
       <Button variant="danger" disabled={busy} onClick={() => onDecide(item, "reject")}>
         Odrzuć
       </Button>
-      <Link href={item.detailHref}>
-        <a className="text-sm text-accent-strong hover:underline">Rozpatrz szczegółowo →</a>
+      <Link
+        href={item.detailHref}
+        className="text-sm text-accent-strong hover:underline"
+      >
+        Rozpatrz szczegółowo →
       </Link>
     </div>
   </li>

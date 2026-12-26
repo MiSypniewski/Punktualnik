@@ -79,8 +79,11 @@ const NewKeyNotice = ({ token, onClose }) => {
         curl -H &quot;Authorization: Bearer $PUNKTUALNIK_KEY&quot; {origin}/api/v1/me
       </code>
       <p className="mt-3 text-sm">
-        <Link href="/users/klucze-api/instrukcja">
-          <a className="text-accent-strong hover:underline">Co dalej: instrukcja API</a>
+        <Link
+          href="/users/klucze-api/instrukcja"
+          className="text-accent-strong hover:underline"
+        >
+          Co dalej: instrukcja API
         </Link>
       </p>
     </div>
@@ -170,8 +173,11 @@ export default function ApiKeys() {
       />
 
       <p className="mb-4 text-sm">
-        <Link href="/users/klucze-api/instrukcja">
-          <a className="text-accent-strong hover:underline">Instrukcja: jak korzystać z API</a>
+        <Link
+          href="/users/klucze-api/instrukcja"
+          className="text-accent-strong hover:underline"
+        >
+          Instrukcja: jak korzystać z API
         </Link>
       </p>
 

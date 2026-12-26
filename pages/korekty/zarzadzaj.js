@@ -159,8 +159,8 @@ export default function ZarzadzajKorektami({ pending, history, sections }) {
 
         <p className="mb-6 text-xs text-muted">
           Inne godziny niż zgłoszone? Odrzuć zgłoszenie z notatką i popraw kartę w{" "}
-          <Link href="/time/zarzadzaj">
-            <a className="text-accent-strong hover:underline">Kartach czasu</a>
+          <Link href="/time/zarzadzaj" className="text-accent-strong hover:underline">
+            Kartach czasu
           </Link>
           .
         </p>

@@ -83,10 +83,11 @@ const Row = ({ person, href, notes }) => {
   return (
     <Tr>
       <Td className="pl-3 whitespace-nowrap">
-        <Link href={href}>
-          <a className="font-semibold underline decoration-line-strong underline-offset-2 hover:decoration-body">
-            {person.surname} {person.name}
-          </a>
+        <Link
+          href={href}
+          className="font-semibold underline decoration-line-strong underline-offset-2 hover:decoration-body"
+        >
+          {person.surname} {person.name}
         </Link>
       </Td>
       <Num>
@@ -116,10 +117,11 @@ const Row = ({ person, href, notes }) => {
         {person.score !== null ? (
           <span className="font-mono tabular-nums font-medium">{person.score.toFixed(1).replace(".", ",")} / 10</span>
         ) : (
-          <Link href={`${href}#ocena`}>
-            <a className="text-xs text-muted underline underline-offset-2">
-              do oceny{notes > 0 ? ` · notatki: ${notes}` : ""}
-            </a>
+          <Link
+            href={`${href}#ocena`}
+            className="text-xs text-muted underline underline-offset-2"
+          >
+            do oceny{notes > 0 ? ` · notatki: ${notes}` : ""}
           </Link>
         )}
       </Td>

@@ -35,11 +35,8 @@ const Button = ({ variant, size, className, type = "button", ...rest }) => (
 /** Ten sam wygląd, ale to link — np. pobranie CSV, które musi być nawigacją,
  *  żeby zadziałał nagłówek Content-Disposition. */
 export const ButtonLink = ({ href, variant, size, className, external, ...rest }) => {
-  const anchor = <a className={buttonClass({ variant, size, className })} href={external ? href : undefined} {...rest} />;
-  // passHref, bo <a> ma już klucz `href` (undefined), a Next 12 dokleja adres
-  // tylko dzieciom BEZ tego klucza — bez passHref link wychodził bez href:
-  // kursor tekstowy i brak „otwórz w nowej karcie”.
-  return external ? anchor : <Link href={href} passHref>{anchor}</Link>;
+  const Tag = external ? "a" : Link;
+  return <Tag className={buttonClass({ variant, size, className })} href={href} {...rest} />;
 };
 
 export default Button;

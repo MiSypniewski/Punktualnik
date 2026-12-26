@@ -2,7 +2,7 @@
 
 Ewidencja czasu pracy, nadgodzin i zadań: kiosk dotykowy do odbijania kart
 w dziale, timer zadań na koncie pracownika, wnioski o nadgodziny i raporty
-kierownika. Next.js 12 (pages router), SQLite przez `better-sqlite3`, Tailwind.
+kierownika. Next.js 16 (pages router), SQLite przez `better-sqlite3`, Tailwind.
 Wygląd opisuje rozdział [System wizualny](#system-wizualny).
 
 ## Ściąga — wszystkie komendy
@@ -216,7 +216,7 @@ synchroniczne jest każde zapytanie do bazy (`better-sqlite3` nie ma innego tryb
 **Dlaczego to ma znaczenie:** 21.08.2026 aplikacja przestała odpowiadać przy
 dwunastu jednoczesnych użytkownikach (Cloudflare 522), mimo że proces żył i pm2 nie
 odnotował restartu. Przyczyną były dwa równoległe połączenia SQLite w jednym procesie
-(Next 12 ma osobne runtime'y dla stron i dla API, a singleton połączenia był wyłączony
+(Next 12 miał osobne runtime'y dla stron i dla API, a singleton połączenia był wyłączony
 w produkcji) plus zapis wykonywany przy każdym wejściu na stronę. `better-sqlite3` jest
 synchroniczne, więc kolizja o blokadę zapisu zamraża **cały** serwer — także żądania,
 które niczego nie zapisują.
@@ -2178,7 +2178,7 @@ przy dwunastopunktowym podpisie. Piszemy `text-signal-strong` dla tekstu,
 
 Oba kroje leżą w `public/fonts` jako `woff2` i są podpięte przez `@font-face`
 w `styles/globals.css`. **Podzbiór `latin-ext` jest obowiązkowy** — bez niego nie
-ma polskich znaków. Nie ma tu `next/font` (to Next 12) ani zapytań do Google:
+ma polskich znaków. Nie ma tu `next/font` ani zapytań do Google:
 kiosk i telefony w hali bywają na słabym łączu, a produkcja stoi na Mikrusie.
 Archivo jest krojem zmiennym, więc cała oś wagi 400–700 mieści się w jednym pliku
 na podzbiór.

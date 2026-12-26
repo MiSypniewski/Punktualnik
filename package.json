@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "admin": "node scripts/admin.js",
     "migrate:airtable": "node scripts/migrateFromAirtable.js",
     "mail:test": "node scripts/testmail.js"
@@ -19,18 +19,18 @@
     "dayjs": "^1.11.3",
     "exceljs": "^4.4.0",
     "joi": "^17.13.8",
-    "next": "^12.1.6",
+    "next": "^16.5.3",
     "next-auth": "^4.24.15",
     "nodemailer": "^10.1.1",
     "postcss": "^8.4.14",
-    "react": "18.1.0",
-    "react-dom": "18.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "swr": "^1.3.0",
     "tailwindcss": "^3.1.0"
   },
   "devDependencies": {
-    "eslint": "8.17.0",
-    "eslint-config-next": "12.1.6"
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3"
   },
   "overrides": {
     "next-auth": {

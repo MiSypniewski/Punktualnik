@@ -192,23 +192,22 @@ const Count = ({ value }) =>
   ) : null;
 
 const RailLink = ({ item, active, onClick, block }) => (
-  <Link href={item.href}>
-    <a
-      onClick={onClick}
-      aria-current={active ? "page" : undefined}
-      className={classNames(
-        "whitespace-nowrap font-medium rounded-sm",
-        block
-          ? "block px-2 py-2.5 border-l-2 text-base"
-          : "inline-block px-1 py-4 border-b-2 text-sm",
-        active
-          ? "border-accent-strong text-accent-strong"
-          : "border-transparent text-muted hover:text-body"
-      )}
-    >
-      {item.label}
-      <Count value={item.count} />
-    </a>
+  <Link
+    href={item.href}
+    onClick={onClick}
+    aria-current={active ? "page" : undefined}
+    className={classNames(
+      "whitespace-nowrap font-medium rounded-sm",
+      block
+        ? "block px-2 py-2.5 border-l-2 text-base"
+        : "inline-block px-1 py-4 border-b-2 text-sm",
+      active
+        ? "border-accent-strong text-accent-strong"
+        : "border-transparent text-muted hover:text-body"
+    )}
+  >
+    {item.label}
+    <Count value={item.count} />
   </Link>
 );
 
@@ -346,10 +345,11 @@ export default function StationRail({ user }) {
               <p className="hidden sm:block capitalize text-sm text-muted">{user.name}</p>
             ) : (
               <>
-                <Link href={`/users/${user.userID}`}>
-                  <a className="hidden sm:block capitalize text-sm font-medium rounded-sm hover:text-accent-strong">
-                    {user.name}
-                  </a>
+                <Link
+                  href={`/users/${user.userID}`}
+                  className="hidden sm:block capitalize text-sm font-medium rounded-sm hover:text-accent-strong"
+                >
+                  {user.name}
                 </Link>
                 <SignOutButton className="hidden xl:block text-sm" />
               </>
@@ -412,8 +412,11 @@ export default function StationRail({ user }) {
             )}
             {!isKiosk && (
               <div className="mt-2 pt-2 border-t border-line-subtle flex items-center justify-between">
-                <Link href={`/users/${user.userID}`}>
-                  <a className="capitalize px-2 py-2 text-sm font-medium rounded-sm">{user.name}</a>
+                <Link
+                  href={`/users/${user.userID}`}
+                  className="capitalize px-2 py-2 text-sm font-medium rounded-sm"
+                >
+                  {user.name}
                 </Link>
                 <SignOutButton className="px-2 py-2 text-sm" />
               </div>

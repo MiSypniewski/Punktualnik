@@ -103,19 +103,18 @@ export default function EmptyTimerNudge() {
   const closesAt = hhmmLocal(Date.now() - seconds * 1000 + EMPTY_CLOSE_MIN * 60 * 1000);
 
   return (
-    <Link href="/zadania">
-      <a
-        role="status"
-        className="block border-t border-danger/40 bg-danger-soft text-danger-strong hover:bg-danger-soft/70"
-      >
-        <div className="mx-auto max-w-wide px-4 py-1.5 text-sm">
-          <strong className="font-semibold">
-            Timer biegnie {Math.floor(seconds / 60)} min bez opisu i projektu.
-          </strong>{" "}
-          Uzupełnij go, inaczej o {closesAt} zostanie zamknięty jako „{EMPTY_PROJECT_NAME}”.
-          {stage === 2 && " Kierownik dostał powiadomienie."}
-        </div>
-      </a>
+    <Link
+      href="/zadania"
+      role="status"
+      className="block border-t border-danger/40 bg-danger-soft text-danger-strong hover:bg-danger-soft/70"
+    >
+      <div className="mx-auto max-w-wide px-4 py-1.5 text-sm">
+        <strong className="font-semibold">
+          Timer biegnie {Math.floor(seconds / 60)} min bez opisu i projektu.
+        </strong>{" "}
+        Uzupełnij go, inaczej o {closesAt} zostanie zamknięty jako „{EMPTY_PROJECT_NAME}”.
+        {stage === 2 && " Kierownik dostał powiadomienie."}
+      </div>
     </Link>
   );
 }

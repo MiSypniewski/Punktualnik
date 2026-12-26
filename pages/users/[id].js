@@ -196,8 +196,8 @@ export default function UserData({ userData, id, responsibilities }) {
           <h2 className="mt-10 mb-2 text-sm font-bold uppercase tracking-signage">Klucze API</h2>
           <p className="text-sm text-muted">
             Sterowanie zadaniami ze skryptów i innych programów.{" "}
-            <Link href="/users/klucze-api">
-              <a className="text-accent-strong hover:underline">Zarządzaj kluczami</a>
+            <Link href="/users/klucze-api" className="text-accent-strong hover:underline">
+              Zarządzaj kluczami
             </Link>
           </p>
         </>
