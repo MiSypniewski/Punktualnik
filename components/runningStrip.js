@@ -41,22 +41,23 @@ export default function RunningStrip() {
   if (!running) return null;
 
   return (
-    <Link href="/zadania">
-      <a className="block border-t border-signal/40 bg-signal-soft text-signal-strong hover:bg-signal-soft/70">
-        <div className="mx-auto max-w-wide px-4 py-1.5 flex items-center gap-2 sm:gap-3">
-          <LiveDot />
-          <span className="text-[0.6875rem] font-semibold uppercase tracking-signage shrink-0">
-            W toku
-          </span>
-          <span className="min-w-0 flex-grow truncate text-sm">
-            {running.description || "(bez opisu)"}
-            {running.projectName && <span className="opacity-70"> · {running.projectName}</span>}
-          </span>
-          <span className="font-mono text-sm font-medium tabular-nums shrink-0">
-            {formatClock(running.elapsedSec + drift)}
-          </span>
-        </div>
-      </a>
+    <Link
+      href="/zadania"
+      className="block border-t border-signal/40 bg-signal-soft text-signal-strong hover:bg-signal-soft/70"
+    >
+      <div className="mx-auto max-w-wide px-4 py-1.5 flex items-center gap-2 sm:gap-3">
+        <LiveDot />
+        <span className="text-[0.6875rem] font-semibold uppercase tracking-signage shrink-0">
+          W toku
+        </span>
+        <span className="min-w-0 flex-grow truncate text-sm">
+          {running.description || "(bez opisu)"}
+          {running.projectName && <span className="opacity-70"> · {running.projectName}</span>}
+        </span>
+        <span className="font-mono text-sm font-medium tabular-nums shrink-0">
+          {formatClock(running.elapsedSec + drift)}
+        </span>
+      </div>
     </Link>
   );
 }

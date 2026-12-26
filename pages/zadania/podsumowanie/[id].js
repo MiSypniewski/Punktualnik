@@ -460,8 +460,8 @@ export default function MonthlyReport({
             title={`Brak raportu za ${monthLong(month)}`}
             description="Dla tego pracownika nie ma zapisanego podsumowania za wybrany miesiąc. Podsumowanie generuje się na liście zbiorczej."
             action={
-              <Link href={listHref}>
-                <a className="underline underline-offset-2">Przejdź do listy</a>
+              <Link href={listHref} className="underline underline-offset-2">
+                Przejdź do listy
               </Link>
             }
           />

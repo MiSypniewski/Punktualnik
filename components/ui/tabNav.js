@@ -42,11 +42,14 @@ const TabNav = ({ items, label = "Podstrony modułu", className }) => {
         const active = router.pathname === item.href;
 
         return (
-          <Link key={item.href} href={item.href}>
-            <a aria-current={active ? "page" : undefined} className={tabClass(active)}>
-              {item.label}
-              {item.count > 0 && <span className="ml-1.5 font-mono tabular-nums">({item.count})</span>}
-            </a>
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={tabClass(active)}
+          >
+            {item.label}
+            {item.count > 0 && <span className="ml-1.5 font-mono tabular-nums">({item.count})</span>}
           </Link>
         );
       })}

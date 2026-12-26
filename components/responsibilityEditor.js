@@ -87,8 +87,11 @@ const Substitute = ({ topic }) => {
   if (!topic.substituteID) return <span className="text-danger-strong">nie ustalono</span>;
   return (
     <>
-      <Link href={`/odpowiedzialnosci/${topic.substituteID}`}>
-        <a className="font-medium text-accent-strong hover:underline">{topic.substituteName}</a>
+      <Link
+        href={`/odpowiedzialnosci/${topic.substituteID}`}
+        className="font-medium text-accent-strong hover:underline"
+      >
+        {topic.substituteName}
       </Link>
       {!topic.substituteActive && (
         <Badge tone="danger" className="ml-2">
@@ -266,8 +269,11 @@ export default function ResponsibilityEditor({ person, people, initialSheet }) {
           <ul className="divide-y divide-line-subtle">
             {covers.map((c) => (
               <li key={c.id} className="px-4 py-2.5 text-sm">
-                <Link href={`/odpowiedzialnosci/${c.userID}`}>
-                  <a className="font-medium text-accent-strong hover:underline">{c.ownerName}</a>
+                <Link
+                  href={`/odpowiedzialnosci/${c.userID}`}
+                  className="font-medium text-accent-strong hover:underline"
+                >
+                  {c.ownerName}
                 </Link>
                 <span className="text-muted"> — {c.title}</span>
               </li>

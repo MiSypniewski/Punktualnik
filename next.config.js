@@ -26,16 +26,9 @@ module.exports = {
   reactStrictMode: true,
   // Bez "X-Powered-By: Next.js": nie ma powodu podpowiadać, na czym stoi aplikacja.
   poweredByHeader: false,
-  // Optymalizator /_next/image jest w Next domyślnie włączony, choć aplikacja
-  // nie używa next/image. W Next 12 ma kilka znanych podatności (DoS, a przy
-  // plikach AVIF nawet RCE: GHSA-2xp9-vwfh-vxw4). Wyłączamy go, dopóki
-  // aplikacja nie przejdzie na nowszą wersję Next.
-  //
-  // `loader: "custom"`, a NIE samo `unoptimized: true`. W Next 12.3.4 trasa
-  // /_next/image odpowiada 404 wyłącznie przy loaderze innym niż "default"
-  // (next-server.js, "_next/image catchall"). `unoptimized` zmienia tylko
-  // zachowanie komponentu, a sam endpoint dalej optymalizuje.
-  images: { loader: "custom", unoptimized: true },
+  // Aplikacja nie używa next/image, więc optymalizator /_next/image jest wyłączony:
+  // w poprzednich wersjach Next miał podatności, a tu byłby tylko zbędnym adresem.
+  images: { unoptimized: true },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
@@ -43,17 +36,7 @@ module.exports = {
     locales: ["pl"],
     defaultLocale: "pl",
   },
-  // better-sqlite3 to moduł natywny — nie pakujemy go do bundla serwerowego,
-  // ma być wymagany w runtime z node_modules.
-  //
-  // exceljs z tej samej listy, choć z innego powodu: paczka ma ponad 20 MB
-  // kodu, a `next build` na produkcji mieści się w pamięci tylko przy włączonej
-  // "amfetaminie". Przepuszczanie jej przez webpacka przy każdym buildzie to
-  // koszt bez żadnego zysku — na serwerze i tak leży w node_modules.
-  webpack: (config, { isServer }) => {
-    if (isServer) {
-      config.externals = [...config.externals, "better-sqlite3", "exceljs"];
-    }
-    return config;
-  },
+  // better-sqlite3 to moduł natywny, a exceljs ma ponad 20 MB kodu. Żadnego nie
+  // pakujemy do bundla serwerowego, oba są wczytywane w runtime z node_modules.
+  serverExternalPackages: ["better-sqlite3", "exceljs"],
 };

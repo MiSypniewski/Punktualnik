@@ -92,8 +92,8 @@ export default function ApiInstructions({ baseUrl, today }) {
       <ol className="mb-4 ml-5 list-decimal text-sm leading-7">
         <li>
           Utwórz klucz na stronie{" "}
-          <Link href="/users/klucze-api">
-            <a className="text-accent-strong hover:underline">Klucze API</a>
+          <Link href="/users/klucze-api" className="text-accent-strong hover:underline">
+            Klucze API
           </Link>{" "}
           i od razu go skopiuj. Później nie da się go odczytać.
         </li>

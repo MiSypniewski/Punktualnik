@@ -25,10 +25,12 @@ const Logo = ({ href = "/", size = "base" }) => {
   if (!href) return mark;
 
   return (
-    <Link href={href}>
-      <a className="shrink-0 rounded-sm" aria-label="Punktualnik — strona główna">
-        {mark}
-      </a>
+    <Link
+      href={href}
+      className="shrink-0 rounded-sm"
+      aria-label="Punktualnik — strona główna"
+    >
+      {mark}
     </Link>
   );
 };
