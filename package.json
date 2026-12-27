@@ -18,10 +18,10 @@
     "classnames": "^2.3.1",
     "dayjs": "^1.11.3",
     "exceljs": "^4.4.0",
-    "joi": "^17.13.8",
+    "joi": "^17.13.9",
     "next": "^16.5.3",
     "next-auth": "^4.24.15",
-    "nodemailer": "^10.1.1",
+    "nodemailer": "^10.6.11",
     "postcss": "^8.4.14",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -35,6 +35,10 @@
   "overrides": {
     "next-auth": {
       "nodemailer": "$nodemailer"
+    },
+    "exceljs": {
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
     }
   }
 }
