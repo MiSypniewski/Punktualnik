@@ -16,7 +16,8 @@ import { TableWrap, Table, Th, Td, Tr, Num } from "../../components/ui/table";
 import { DownloadIcon } from "../../components/ui/icons";
 import { formatDateRange, formatDateTime } from "../../utils";
 import getAbsencesForUser from "../../services/getAbsencesForUser";
-import { getLeaveBalance } from "../../services/leaveBalance";
+import { getLeaveData } from "../../services/leaveBalance";
+import { allocateLeave, leaveAfter, splitFor } from "../../services/leavePool";
 import {
   ABSENCE_KINDS,
   SELF_SERVICE_KINDS,
@@ -38,18 +39,10 @@ export async function getServerSideProps(ctx) {
   // ranem serwer w innej strefie nie pokazał puli z poprzedniego roku.
   const year = appNow().year();
 
-  // Trzy roczniki, nie jeden: wniosek schodzi z puli roku, w którym się ZACZYNA
-  // (Absences.year). W grudniu ludzie wypisują urlopy na styczeń i przy samej
-  // bieżącej puli wyglądało to tak, jakby te dni nie zeszły znikąd. Rok wstecz
-  // jest dla wniosków zaległych, składanych w styczniu za grudzień.
-  const balances = Object.fromEntries(
-    [year - 1, year, year + 1].map((y) => [y, getLeaveBalance(token.userID, y)])
-  );
-
   return {
     props: {
       year,
-      balances,
+      leave: getLeaveData(token.userID),
       absences: getAbsencesForUser(token.userID),
     },
   };
@@ -71,10 +64,10 @@ const nextWorkingDay = () => {
 };
 
 /** Płyta z saldem jednego roku. */
-const BalancePlate = ({ year, balance }) => (
+const BalancePlate = ({ year, currentYear, balance }) => (
   <Plate className="flex-1 min-w-[16rem] p-4">
     <p className="text-xs font-semibold uppercase tracking-signage text-muted">
-      Urlop wypoczynkowy — pozostało na {year}
+      {year < currentYear ? `Urlop zaległy z ${year}` : `Urlop wypoczynkowy — pozostało na ${year}`}
     </p>
     <p
       className={classNames("font-mono text-3xl font-medium tabular-nums", {
@@ -90,6 +83,7 @@ const BalancePlate = ({ year, balance }) => (
         zgadza się z własną pamięcią. */}
     <p className="mt-2 text-xs text-muted">
       Przydzielone: {balance.granted} · wykorzystane: {balance.used}
+      {balance.usedLater > 0 && ` (w tym na urlop po ${year} r.: ${balance.usedLater})`}
       {balance.pendingCount > 0 &&
         ` · w oczekiwaniu: ${balance.pendingDays} ${dayWord(balance.pendingDays)} (${balance.pendingCount})`}
     </p>
@@ -107,7 +101,7 @@ const BalancePlate = ({ year, balance }) => (
   </Plate>
 );
 
-export default function Urlopy({ year, balances, absences }) {
+export default function Urlopy({ year, leave, absences }) {
   const router = useRouter();
   const refresh = () => router.replace(router.asPath, undefined, { scroll: false });
 
@@ -135,16 +129,27 @@ export default function Urlopy({ year, balances, absences }) {
   // dokładnie tak samo jak serwer przy zapisie.
   const workDays = countWorkingDays(dateFrom, dateTo);
   const poolKind = usesPool(kind);
-  // Saldo z roku WNIOSKU, nie z bieżącego. Dla dat spoza wczytanych roczników
-  // salda nie znamy, więc nie pokazujemy żadnego zamiast cudzego.
-  const requestYear = Number(dateFrom.slice(0, 4));
-  const requestBalance = balances[requestYear];
-  const afterRequest = requestBalance ? requestBalance.left - (poolKind ? workDays : 0) : null;
+  // Podgląd liczy ten sam kod co serwer (services/leavePool.js): najpierw dni
+  // zaległe, potem pula roku wniosku.
+  const request = {
+    id: Number.MAX_SAFE_INTEGER,
+    kind,
+    dateFrom,
+    year: Number(dateFrom.slice(0, 4)),
+    workDays,
+  };
+  const ready = poolKind && workDays > 0;
+  const afterRequest = ready ? leaveAfter(leave.allowances, leave.absences, request) : null;
+  const split = ready ? splitFor(leave.allowances, leave.absences, request) : [];
 
-  // Przyszły rok pokazujemy dopiero, gdy coś się w nim dzieje — przez większość
-  // roku byłaby to płyta z samymi zerami.
-  const next = balances[year + 1];
-  const showNext = next.granted !== 0 || next.used > 0 || next.pendingCount > 0;
+  // Bieżący rok zawsze; zaległy, dopóki coś w nim zostało albo schodzi z niego
+  // tegoroczny urlop; przyszły dopiero, gdy coś się w nim dzieje.
+  const pools = allocateLeave(leave.allowances, leave.absences);
+  const EMPTY = { granted: 0, used: 0, usedLater: 0, left: 0, pendingDays: 0, pendingCount: 0 };
+  if (!pools.has(year)) pools.set(year, EMPTY);
+  const plates = [...pools]
+    .filter(([y, p]) => y >= year || p.left > 0 || (y === year - 1 && p.usedLater > 0))
+    .sort(([x], [y]) => x - y);
 
   // Każda zmiana pola gasi potwierdzenie: „Wysłano” przy innych danych
   // w formularzu sugerowałoby, że wysłały się właśnie te.
@@ -224,12 +229,13 @@ export default function Urlopy({ year, balances, absences }) {
       <section>
         <PageHeader
           title="Moje urlopy"
-          description="Pula liczy się na rok kalendarzowy: dni przydzielone przez kierownika minus wykorzystane. Wniosek schodzi z puli roku, w którym wypada urlop. Zwolnienia lekarskie i urlop bezpłatny puli nie ruszają."
+          description="Pula liczy się na rok kalendarzowy: dni przydzielone przez kierownika minus wykorzystane. Najpierw schodzą dni zaległe z poprzednich lat, potem z roku, w którym wypada urlop. Zwolnienia lekarskie i urlop bezpłatny puli nie ruszają."
         />
 
         <div className="mb-8 flex flex-wrap gap-3">
-          <BalancePlate year={year} balance={balances[year]} />
-          {showNext && <BalancePlate year={year + 1} balance={next} />}
+          {plates.map(([y, p]) => (
+            <BalancePlate key={y} year={y} currentYear={year} balance={p} />
+          ))}
         </div>
 
         <form onSubmit={submit} className="mb-10 flex flex-col">
@@ -285,18 +291,14 @@ export default function Urlopy({ year, balances, absences }) {
               <>
                 To <strong>{workDays}</strong> {dayWord(workDays)} roboczych
                 {poolKind ? (
-                  afterRequest === null ? (
-                    ` · zejdzie z puli na ${requestYear}`
-                  ) : (
-                    <>
-                      {" "}
-                      · po zatwierdzeniu zostanie{" "}
-                      <strong className={afterRequest < 0 ? "text-danger-strong" : undefined}>
-                        {afterRequest} {dayWord(afterRequest)}
-                      </strong>{" "}
-                      z puli na {requestYear}
-                    </>
-                  )
+                  <>
+                    {" "}
+                    · po zatwierdzeniu zostanie{" "}
+                    <strong className={afterRequest < 0 ? "text-danger-strong" : undefined}>
+                      {afterRequest} {dayWord(afterRequest)}
+                    </strong>{" "}
+                    (zejdzie {split.map((s) => `z puli ${s.year}: ${s.days}`).join(", ")})
+                  </>
                 ) : (
                   " · ten rodzaj nie zdejmuje dni z puli"
                 )}

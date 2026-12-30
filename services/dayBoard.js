@@ -4,7 +4,7 @@ import { now as appNow, appTime, workDay } from "./workday";
 import { getRunningEntries } from "./liveBoard";
 import getAbsences from "./getAbsences";
 import getOvertimeRequests from "./getOvertimeRequests";
-import { getLeaveBalances } from "./leaveBalance";
+import { getLeaveAfter } from "./leaveBalance";
 import getOvertimeBalances from "./getOvertimeBalances";
 import { SHIFT_KINDS } from "./overtimeKinds";
 import { WORKDAY_HOURS, parseHmsToSeconds, plannedExit } from "../utils";
@@ -216,7 +216,7 @@ export const getDayBoard = ({ day, sections }) => {
     people: [],
     counts: { working: 0, done: 0, absent: 0, noCard: 0, expected: 0, pending: 0 },
     pending: { absences: [], overtime: [] },
-    leaveLeft: {},
+    leaveAfter: {},
   };
 
   if (list.length === 0) return empty;
@@ -403,26 +403,12 @@ export const getDayBoard = ({ day, sections }) => {
   const pendingOvertime = getOvertimeRequests({ status: "pending", sections: list });
   counts.pending = pendingAbsences.length + pendingOvertime.length;
 
-  // Pozostałe dni z puli — do ostrzeżenia "po zatwierdzeniu zostanie −3 dni".
-  //
-  // Klucz jest parą `rok:userID`, a nie samym userID, bo pula rozlicza się na
-  // ROK KALENDARZOWY (Absences.year z daty początkowej) i w grudniu na liście
-  // stoją obok siebie wnioski z dwóch salad. Pytamy o tyle roczników, ile ich
-  // realnie na liście — zwykle jeden.
-  const years = [...new Set(pendingAbsences.map((a) => a.year))];
-  const leaveLeft = {};
-  years.forEach((year) => {
-    getLeaveBalances(list, year).forEach((r) => {
-      leaveLeft[`${year}:${r.id}`] = r.left;
-    });
-  });
-
   return {
     ...empty,
     people: rows,
     counts,
     pending: { absences: pendingAbsences, overtime: pendingOvertime },
-    leaveLeft,
+    leaveAfter: getLeaveAfter(pendingAbsences),
   };
 };
 

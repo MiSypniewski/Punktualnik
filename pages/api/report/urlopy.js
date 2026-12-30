@@ -72,7 +72,7 @@ export default async (req, res) => {
       return res.status(403).json({ error: "permission_denied" });
     }
 
-    const header = ["Nazwisko", "Imię", "Sekcja", "Rok", "Przydzielone", "Wykorzystane", "Pozostało", "Oczekujące wnioski"];
+    const header = ["Nazwisko", "Imię", "Sekcja", "Rok", "Przydzielone", "Wykorzystane", "Pozostało", "Zaległe z poprzednich lat", "Oczekujące wnioski"];
     const rows = getLeaveBalances(visibleSections(token), rok).map((u) => [
       u.surname,
       u.name,
@@ -81,6 +81,7 @@ export default async (req, res) => {
       u.granted,
       u.used,
       u.left,
+      u.carried,
       u.pendingCount || 0,
     ]);
 

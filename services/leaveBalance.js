@@ -1,84 +1,68 @@
 import db from "./db";
 import { POOL_KINDS } from "./absenceKinds";
+import { allocateLeave, carriedInto, leaveAfter } from "./leavePool";
 
 // Pula urlopu: ile dni przydzielono, ile wykorzystano, ile zostało.
 //
-// Rozliczana ROCZNIE — urlop w Polsce należy się za rok kalendarzowy, a dni
-// zaległe kierownik dopisuje jako osobny przydział na nowy rok. Bez tego podziału
-// po dwóch latach nikt nie odpowie, ile dni zostało z bieżącego roku.
+// Przydziały są ROCZNE, ale urlop schodzi z najstarszej puli, w której coś
+// zostało (services/leavePool.js). Dlatego salda jednego roku nie da się
+// policzyć samym SUM(...) WHERE year = ? — potrzebna jest cała historia osoby.
+// To kilkadziesiąt wierszy na pracownika, więc liczymy je w pamięci.
 
-// Lista rodzajów zdejmujących dni składana z absenceKinds.js — tak samo jak
-// overtimeBalanceSql.js składa znak z kindSign. Interpolacja jest bezpieczna,
-// bo klucze są stałymi z kodu, nigdy danymi z żądania.
+// Lista rodzajów zdejmujących dni składana z absenceKinds.js. Interpolacja jest
+// bezpieczna, bo klucze są stałymi z kodu, nigdy danymi z żądania.
 const POOL_KINDS_SQL = POOL_KINDS.map((k) => `'${k}'`).join(", ");
 
-// Wykorzystanie liczą WYŁĄCZNIE wnioski zatwierdzone i wyłącznie rodzaje
-// z usesPool: L4 i urlop bezpłatny nie ruszają puli wypoczynkowej.
-const USED_SQL = `
-  COALESCE(SUM(CASE WHEN a.status = 'approved' AND a.kind IN (${POOL_KINDS_SQL})
-                    THEN a.workDays ELSE 0 END), 0)`;
+const ABSENCES_SQL = `
+  SELECT id, userID, kind, dateFrom, year, workDays, status
+    FROM Absences
+   WHERE status IN ('approved', 'pending') AND kind IN (${POOL_KINDS_SQL})`;
 
-const stmtAllowance = db.prepare(`
-  SELECT COALESCE(SUM(days), 0) AS granted
-    FROM LeaveAllowance WHERE userID = @userID AND year = @year`);
+const stmtUserAllowances = db.prepare(`SELECT year, days FROM LeaveAllowance WHERE userID = ?`);
+const stmtUserAbsences = db.prepare(`${ABSENCES_SQL} AND userID = ?`);
+const stmtAllAllowances = db.prepare(`SELECT userID, year, days FROM LeaveAllowance`);
+const stmtAllAbsences = db.prepare(ABSENCES_SQL);
 
-const stmtUsed = db.prepare(`
-  SELECT ${USED_SQL} AS used
-    FROM Absences a WHERE a.userID = @userID AND a.year = @year`);
+const EMPTY = { granted: 0, used: 0, usedLater: 0, left: 0, pendingDays: 0, pendingCount: 0 };
 
-// Oczekujące pokazujemy osobno: nie zdejmują jeszcze dni, ale pracownik ma
-// wiedzieć, że coś jest w drodze, zanim złoży kolejny wniosek.
-const stmtPending = db.prepare(`
-  SELECT COALESCE(SUM(CASE WHEN a.kind IN (${POOL_KINDS_SQL}) THEN a.workDays ELSE 0 END), 0) AS days,
-         COUNT(*) AS count
-    FROM Absences a
-   WHERE a.userID = @userID AND a.year = @year AND a.status = 'pending'`);
+/** Surowe dane do services/leavePool.js — strona liczy z nich także podgląd wniosku. */
+export const getLeaveData = (userID) => ({
+  allowances: stmtUserAllowances.all(Number(userID)),
+  absences: stmtUserAbsences.all(Number(userID)),
+});
 
-/**
- * @returns {{granted: number, used: number, left: number, pendingDays: number, pendingCount: number}}
- *   `left` bywa ujemne — pula może zejść poniżej zera, bo kierownik świadomie
- *   zatwierdza urlop na poczet przyszłego przydziału.
- */
-export const getLeaveBalance = (userID, year) => {
-  const params = { userID: Number(userID), year: Number(year) };
-  const { granted } = stmtAllowance.get(params);
-  const { used } = stmtUsed.get(params);
-  const pending = stmtPending.get(params);
-
-  return {
-    granted,
-    used,
-    left: granted - used,
-    pendingDays: pending.days,
-    pendingCount: pending.count,
-  };
+const balanceFor = ({ allowances, absences }, year) => {
+  const pools = allocateLeave(allowances, absences);
+  return { ...(pools.get(year) ?? EMPTY), carried: carriedInto(pools, year) };
 };
 
-// Zestawienie zespołu. Trzy pułapki, które opisuje getOvertimeBalances.js,
-// obowiązują tu tak samo i dlatego zapytanie wygląda właśnie tak:
-//
-//  1. LEFT JOIN, nie JOIN — kto nie brał ani dnia urlopu, ma się pokazać z pełną
-//     pulą, a nie zniknąć z listy.
-//  2. Filtr statusu i roku siedzi w CASE WEWNĄTRZ SUM, nie w WHERE. W WHERE
-//     zamieniłby LEFT JOIN z powrotem w zwykły i wyciął wszystkich bez wpisów.
-//  3. u.role <> 'editor' — kiosk jest kontem współdzielonym, nie osobą, i nie ma
-//     własnego urlopu.
-//
-// Przydziały idą PODZAPYTANIEM, a nie drugim LEFT JOIN-em: dwa JOIN-y do tabel
-// "wiele" pomnożyłyby się wzajemnie i każdy dzień urlopu policzyłby się tyle
-// razy, ile pracownik ma przydziałów.
+/**
+ * @returns {{granted, used, usedLater, left, pendingDays, pendingCount, carried}}
+ *   `left` — ile zostało w puli TEGO roku; bywa ujemne, bo kierownik może
+ *   zatwierdzić urlop ponad przydział. `carried` — ile zostało z lat wcześniejszych.
+ */
+export const getLeaveBalance = (userID, year) => balanceFor(getLeaveData(userID), Number(year));
+
+const getAllLeaveData = () => {
+  const byUser = new Map();
+  const of = (id) => {
+    if (!byUser.has(id)) byUser.set(id, { allowances: [], absences: [] });
+    return byUser.get(id);
+  };
+  stmtAllAllowances.all().forEach((l) => of(l.userID).allowances.push(l));
+  stmtAllAbsences.all().forEach((a) => of(a.userID).absences.push(a));
+  return byUser;
+};
+
+const NO_DATA = { allowances: [], absences: [] };
+
+// u.role <> 'editor' — kiosk jest kontem współdzielonym, nie osobą, i nie ma
+// własnego urlopu. Kto nie ma żadnych wpisów, i tak zostaje na liście z zerami.
 const query = (sectionsWhere) => `
-  SELECT
-    u.id, u.name, u.surname, u.section, u.location,
-    COALESCE((SELECT SUM(l.days) FROM LeaveAllowance l
-               WHERE l.userID = u.id AND l.year = @year), 0) AS granted,
-    ${USED_SQL} AS used,
-    COALESCE(SUM(CASE WHEN a.status = 'pending' THEN 1 ELSE 0 END), 0) AS pendingCount
-  FROM Users u
-  LEFT JOIN Absences a ON a.userID = u.id AND a.year = @year
-  WHERE u.isActive = 1 AND u.role <> 'editor'${sectionsWhere}
-  GROUP BY u.id
-  ORDER BY u.surname, u.name`;
+  SELECT u.id, u.name, u.surname, u.section, u.location
+    FROM Users u
+   WHERE u.isActive = 1 AND u.role <> 'editor'${sectionsWhere}
+   ORDER BY u.surname, u.name`;
 
 const cache = new Map();
 
@@ -101,10 +85,28 @@ export const getLeaveBalances = (sections, year) => {
     cache.set(count, stmt);
   }
 
-  const params = { year: Number(year) };
+  const params = {};
   if (count > 0) sections.forEach((s, i) => (params[`sec${i}`] = s));
 
-  return stmt.all(params).map((r) => ({ ...r, left: r.granted - r.used }));
+  const data = getAllLeaveData();
+  return stmt.all(params).map((u) => ({ ...u, ...balanceFor(data.get(u.id) ?? NO_DATA, Number(year)) }));
+};
+
+/**
+ * Ile dni zostanie po zatwierdzeniu każdego z wniosków — do ostrzeżenia przy decyzji.
+ * @param {object[]} requests wnioski oczekujące
+ * @returns {Record<number, number>} id wniosku → dni; bez rodzajów spoza puli
+ */
+export const getLeaveAfter = (requests) => {
+  const inPool = requests.filter((r) => POOL_KINDS.includes(r.kind));
+  if (inPool.length === 0) return {};
+  const data = getAllLeaveData();
+  return Object.fromEntries(
+    inPool.map((r) => {
+      const { allowances, absences } = data.get(r.userID) ?? NO_DATA;
+      return [r.id, leaveAfter(allowances, absences, r)];
+    })
+  );
 };
 
 export default getLeaveBalance;

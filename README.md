@@ -798,8 +798,8 @@ nie pojedynczego dnia, więc jego wymiar trzeba policzyć.
 
 **Pracownik** — `/urlopy`: pula na bieżący rok (przydzielone / wykorzystane /
 pozostało), formularz wniosku i historia z możliwością anulowania, dopóki wniosek
-czeka na decyzję. Gdy na przyszły rok są już dni albo wnioski, obok stoi druga
-płyta z pulą tego roku.
+czeka na decyzję. Obok bieżącej puli stoją płyty urlopu
+zaległego (dopóki coś z niego zostało) i przyszłego roku (gdy są w nim dni albo wnioski).
 
 **Kierownik** ma dwa ekrany, oba z własną pozycją w pasku stacyjnym.
 `/urlopy/zarzadzaj` to **obieg wniosków** (w pasku: „Wnioski”, zakładka
@@ -1118,12 +1118,19 @@ przez kierownika. Przydziału się nie nadpisuje — dokłada się kolejny:
 
 ```
 26 dni  — wymiar podstawowy
- 4 dni  — zaległe z poprzedniego roku
 -2 dni  — korekta po zmianie wymiaru etatu
 ```
 
 Dzięki temu po roku widać, skąd wzięła się liczba, a nie tylko jaka jest.
 Liczba ujemna to jedyny sposób na pomniejszenie puli i jest dozwolona.
+
+**Najpierw schodzą stare dni.** Urlop zużywa najstarszą pulę, w której coś zostało,
+a dopiero potem pulę roku, w którym wypada. Kto ma 5 dni z 2026 i bierze 2 dni
+w styczniu 2027, zostaje z 3 dniami z 2026 i nienaruszoną pulą 2027. Liczy to
+`services/leavePool.js` przy każdym odczycie, więc cofnięcie urlopu samo oddaje dni
+(test: `node --test scripts/urlopy-test.mjs`). Zaległych dni **nie dopisuje się** do
+nowego roku — policzyłyby się podwójnie. Pula na minusie nie obciąża następnych lat.
+Aplikacja nie pilnuje terminu 30 września ani przedawnienia zaległego urlopu.
 
 **Saldo może zejść poniżej zera.** Przy zatwierdzaniu kierownik widzi ostrzeżenie
 „po zatwierdzeniu zostanie −3 dni”, ale przycisk działa: zgoda na urlop na poczet
@@ -1145,9 +1152,6 @@ Rok rozliczeniowy bierze się z daty początkowej i dlatego wniosek nie może
 przechodzić przez sylwestra — inaczej jeden wpis musiałby dzielić dni między dwa
 salda i mieć dwa wymiary naraz. Raz na rok trzeba złożyć dwa wnioski i to jest
 tańsze niż tłumaczenie, czemu pula się nie zgadza.
-
-Urlop na styczeń wypisany w grudniu schodzi więc z puli **nowego** roku. Saldo „po
-zatwierdzeniu zostanie” liczy się z roku wniosku, u pracownika i u kierownika.
 
 Reguła ostatnia dubluje to, co widać w formularzu: listy „wybierz pracownika”
 pokazują wyłącznie konta aktywne (patrz niżej). Serwer sprawdza to jeszcze raz, bo
@@ -1260,8 +1264,8 @@ zawsze zwraca komplet, także gdy widok przyciął listę do 500 pozycji.
 - Nie zna grafiku pracy: planowane wyjście na tamtym ekranie jest wyliczane
   z odbicia karty, a nie odczytane z harmonogramu.
 - Nie zna kalendarza zespołu ani limitu „ilu naraz może być na urlopie”.
-- Nie przenosi zaległego urlopu na nowy rok sam z siebie — kierownik dopisuje
-  go jako zwykły przydział.
+- Nie przydziela dni na nowy rok sam z siebie — kierownik dopisuje wymiar podstawowy.
+  Zaległe dni przechodzą same ([Pula dni](#pula-dni)).
 
 ## Zadania i projekty
 

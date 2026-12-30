@@ -2,7 +2,7 @@ import { useState } from "react";
 import { mutate } from "swr";
 import Link from "next/link";
 import classNames from "classnames";
-import { ABSENCE_KINDS, absenceKindLabel } from "../services/absenceKinds";
+import { absenceKindLabel } from "../services/absenceKinds";
 import { kindLabel as overtimeKindLabel, kindSign } from "../services/overtimeKinds";
 import { Alert, Button, EmptyState, Plate, PlateHeader } from "./ui";
 import { formatDateRange, formatMinutes } from "../utils";
@@ -105,22 +105,16 @@ const Row = ({ item, busy, onDecide }) => (
 /**
  * @param {object[]} absences wnioski urlopowe ze statusem pending
  * @param {object[]} overtime wnioski nadgodzinowe ze statusem pending
- * @param {Record<string, number>} leaveLeft pozostałe dni puli, klucz "rok:userID"
+ * @param {Record<string, number>} leaveAfter dni po zatwierdzeniu, klucz: id wniosku
  * @param {() => Promise<unknown>} onDecided odświeżenie widoku po decyzji.
  *   Podaje je STRONA, bo to ona trzyma klucz SWR — patrz komentarz w decide().
  */
-const PendingDecisions = ({ absences = [], overtime = [], leaveLeft = {}, onDecided, className }) => {
+const PendingDecisions = ({ absences = [], overtime = [], leaveAfter = {}, onDecided, className }) => {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
   const items = [
     ...absences.map((a) => {
-      // Pula rozlicza się na rok kalendarzowy, więc saldo bierzemy z ROKU
-      // WNIOSKU, a nie bieżącego: w grudniu na liście stoją obok siebie wnioski
-      // z dwóch salad i wspólne saldo kłamałoby przy jednym z nich.
-      const left = leaveLeft[`${a.year}:${a.userID}`];
-      const usesPool = ABSENCE_KINDS[a.kind]?.usesPool;
-
       return {
         key: `a${a.id}`,
         id: a.id,
@@ -131,7 +125,7 @@ const PendingDecisions = ({ absences = [], overtime = [], leaveLeft = {}, onDeci
         kindLabel: absenceKindLabel(a.kind),
         when: formatDateRange(a.dateFrom, a.dateTo),
         size: `${a.workDays} ${dayWord(a.workDays)} roboczych`,
-        after: left === undefined || !usesPool ? null : left - a.workDays,
+        after: leaveAfter[a.id] ?? null,
         reason: a.reason,
         waiting: waitingDays(a.createdAt),
         createdAt: a.createdAt,

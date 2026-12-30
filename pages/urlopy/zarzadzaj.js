@@ -21,7 +21,7 @@ import { TrashIcon } from "../../components/ui/icons";
 import { formatDateRange, formatDateTime } from "../../utils";
 import { PENDING_KEY } from "../../utils/live";
 import { getAbsences, ABSENCE_LIST_LIMIT } from "../../services/getAbsences";
-import { getLeaveBalances } from "../../services/leaveBalance";
+import { getLeaveAfter, getLeaveBalances } from "../../services/leaveBalance";
 import getAllUsers from "../../services/getAllUsers";
 import {
   ABSENCE_KINDS,
@@ -71,20 +71,12 @@ export async function getServerSideProps(ctx) {
 
   const pending = getAbsences({ status: "pending", sections });
 
-  // Salda do ostrzeżenia przy wnioskach, klucz "rok:userID" — tak samo jak
-  // w services/dayBoard.js. Tabela puli (`balances`) pokazuje rok WYBRANY
-  // w panelu, a wniosek schodzi z puli własnego roku; w grudniu to dwa różne.
-  const leaveLeft = {};
-  [...new Set(pending.map((a) => a.year))].forEach((y) => {
-    getLeaveBalances(sections, y).forEach((r) => {
-      leaveLeft[`${y}:${r.id}`] = r.left;
-    });
-  });
-
   return {
     props: {
       pending,
-      leaveLeft,
+      // Saldo po zatwierdzeniu liczy serwer: zależy od wszystkich pul osoby,
+      // a tabela puli (`balances`) pokazuje tylko rok wybrany w panelu.
+      afterByRequest: getLeaveAfter(pending),
       balances: getLeaveBalances(sections, balanceYear),
       history: getAbsences({ ...filters, sections }),
       historyLimit: ABSENCE_LIST_LIMIT,
@@ -107,7 +99,7 @@ const nextWorkingDay = () => {
 
 export default function Nieobecnosci({
   pending,
-  leaveLeft,
+  afterByRequest,
   balances,
   history,
   historyLimit,
@@ -314,9 +306,8 @@ export default function Nieobecnosci({
             {pending.map((a) => {
               // Saldo pod ręką przy rozpatrywaniu — bez tego kierownik zatwierdza
               // w ciemno i dowiaduje się o przekroczeniu puli po fakcie.
-              const left = leaveLeft[`${a.year}:${a.userID}`];
               const usesPoolKind = ABSENCE_KINDS[a.kind]?.usesPool;
-              const after = left === undefined || !usesPoolKind ? null : left - a.workDays;
+              const after = afterByRequest[a.id] ?? null;
 
               return (
                 <Plate key={a.id} className="p-4">
@@ -340,8 +331,7 @@ export default function Nieobecnosci({
                         {" · po zatwierdzeniu zostanie "}
                         <strong className={after < 0 ? "text-danger-strong" : undefined}>
                           {after} {dayWord(after)}
-                        </strong>{" "}
-                        z puli na {a.year}
+                        </strong>
                       </>
                     )}
                     {!usesPoolKind && " · nie zdejmuje dni z puli"}
@@ -805,7 +795,7 @@ const Allowances = ({ balances, users, year, currentYear, busy, call, onYear }) 
               type="text"
               value={form.note}
               maxLength={200}
-              placeholder="np. wymiar podstawowy albo zaległe z poprzedniego roku"
+              placeholder="np. wymiar podstawowy"
               onChange={(e) => setForm({ ...form, note: e.target.value })}
             />
           </label>
@@ -816,7 +806,8 @@ const Allowances = ({ balances, users, year, currentYear, busy, call, onYear }) 
         {/* Ujemna liczba jest DOZWOLONA i to jest jedyny sposób na korektę —
             przydziałów się nie nadpisuje, bo pula ma mieć historię. */}
         <p className="mt-2 text-xs text-muted">
-          Dni dopisują się do puli. Aby ją pomniejszyć, podaj liczbę ujemną — np. −2 po zmianie
+          Wpisz tylko wymiar na {year}. Dni niewykorzystane w poprzednich latach przechodzą same i schodzą
+          jako pierwsze — dopisane ręcznie policzyłyby się podwójnie. Aby ją pomniejszyć, podaj liczbę ujemną — np. −2 po zmianie
           wymiaru etatu. Poprzednie przydziały zostają w historii.
         </p>
       </form>
@@ -833,6 +824,7 @@ const Allowances = ({ balances, users, year, currentYear, busy, call, onYear }) 
                 <Th align="right">Przydzielone</Th>
                 <Th align="right">Wykorzystane</Th>
                 <Th align="right">Pozostało</Th>
+                <Th align="right">Zaległe</Th>
                 <Th align="right">Oczekujące</Th>
               </Tr>
             </thead>
@@ -846,6 +838,7 @@ const Allowances = ({ balances, users, year, currentYear, busy, call, onYear }) 
                   <Num>{u.granted}</Num>
                   <Num>{u.used}</Num>
                   <Num className={classNames(u.left < 0 && "text-danger-strong font-medium")}>{u.left}</Num>
+                  <Num>{u.carried || "—"}</Num>
                   <Num className={classNames(u.pendingCount > 0 && "text-signal-strong")}>
                     {u.pendingCount || "—"}
                   </Num>

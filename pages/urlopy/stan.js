@@ -545,7 +545,7 @@ export default function AktualnyStan({ initial, day, sections, currentUserID }) 
         <PendingDecisions
           absences={board.pending.absences}
           overtime={board.pending.overtime}
-          leaveLeft={board.leaveLeft}
+          leaveAfter={board.leaveAfter}
           onDecided={mutate}
           className="mt-10"
         />
