@@ -69,9 +69,22 @@ export async function getServerSideProps(ctx) {
   // z godzinami i kartami czasu, których ta strona nigdy nie znała. Dwie
   // odpowiedzi na to samo pytanie rozjechałyby się przy pierwszej poprawce.
 
+  const pending = getAbsences({ status: "pending", sections });
+
+  // Salda do ostrzeżenia przy wnioskach, klucz "rok:userID" — tak samo jak
+  // w services/dayBoard.js. Tabela puli (`balances`) pokazuje rok WYBRANY
+  // w panelu, a wniosek schodzi z puli własnego roku; w grudniu to dwa różne.
+  const leaveLeft = {};
+  [...new Set(pending.map((a) => a.year))].forEach((y) => {
+    getLeaveBalances(sections, y).forEach((r) => {
+      leaveLeft[`${y}:${r.id}`] = r.left;
+    });
+  });
+
   return {
     props: {
-      pending: getAbsences({ status: "pending", sections }),
+      pending,
+      leaveLeft,
       balances: getLeaveBalances(sections, balanceYear),
       history: getAbsences({ ...filters, sections }),
       historyLimit: ABSENCE_LIST_LIMIT,
@@ -94,6 +107,7 @@ const nextWorkingDay = () => {
 
 export default function Nieobecnosci({
   pending,
+  leaveLeft,
   balances,
   history,
   historyLimit,
@@ -221,10 +235,6 @@ export default function Nieobecnosci({
     router.push(`/urlopy/zarzadzaj${q.toString() ? `?${q}` : ""}`);
   };
 
-  // Saldo pracownika pod ręką przy rozpatrywaniu wniosku — bez tego kierownik
-  // zatwierdza w ciemno i dowiaduje się o przekroczeniu puli po fakcie.
-  const leftByUser = Object.fromEntries(balances.map((b) => [b.id, b.left]));
-
   return (
     <BaseLayout width="wide">
       <section>
@@ -302,7 +312,9 @@ export default function Nieobecnosci({
         ) : (
           <div className="mb-10 flex flex-col gap-3">
             {pending.map((a) => {
-              const left = leftByUser[a.userID];
+              // Saldo pod ręką przy rozpatrywaniu — bez tego kierownik zatwierdza
+              // w ciemno i dowiaduje się o przekroczeniu puli po fakcie.
+              const left = leaveLeft[`${a.year}:${a.userID}`];
               const usesPoolKind = ABSENCE_KINDS[a.kind]?.usesPool;
               const after = left === undefined || !usesPoolKind ? null : left - a.workDays;
 
@@ -328,7 +340,8 @@ export default function Nieobecnosci({
                         {" · po zatwierdzeniu zostanie "}
                         <strong className={after < 0 ? "text-danger-strong" : undefined}>
                           {after} {dayWord(after)}
-                        </strong>
+                        </strong>{" "}
+                        z puli na {a.year}
                       </>
                     )}
                     {!usesPoolKind && " · nie zdejmuje dni z puli"}

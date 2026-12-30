@@ -38,10 +38,18 @@ export async function getServerSideProps(ctx) {
   // ranem serwer w innej strefie nie pokazał puli z poprzedniego roku.
   const year = appNow().year();
 
+  // Trzy roczniki, nie jeden: wniosek schodzi z puli roku, w którym się ZACZYNA
+  // (Absences.year). W grudniu ludzie wypisują urlopy na styczeń i przy samej
+  // bieżącej puli wyglądało to tak, jakby te dni nie zeszły znikąd. Rok wstecz
+  // jest dla wniosków zaległych, składanych w styczniu za grudzień.
+  const balances = Object.fromEntries(
+    [year - 1, year, year + 1].map((y) => [y, getLeaveBalance(token.userID, y)])
+  );
+
   return {
     props: {
       year,
-      balance: getLeaveBalance(token.userID, year),
+      balances,
       absences: getAbsencesForUser(token.userID),
     },
   };
@@ -62,7 +70,44 @@ const nextWorkingDay = () => {
   return d.format("YYYY-MM-DD");
 };
 
-export default function Urlopy({ year, balance, absences }) {
+/** Płyta z saldem jednego roku. */
+const BalancePlate = ({ year, balance }) => (
+  <Plate className="flex-1 min-w-[16rem] p-4">
+    <p className="text-xs font-semibold uppercase tracking-signage text-muted">
+      Urlop wypoczynkowy — pozostało na {year}
+    </p>
+    <p
+      className={classNames("font-mono text-3xl font-medium tabular-nums", {
+        "text-danger-strong": balance.left < 0,
+        "text-body": balance.left > 0,
+        "text-muted": balance.left === 0,
+      })}
+    >
+      {balance.left} {dayWord(balance.left)}
+    </p>
+    {/* Trzy liczby zamiast jednej: "zostało 21" bez "z 26" nie mówi, czy
+        to dużo, czy mało, a bez "wykorzystano 5" nie da się sprawdzić, czy
+        zgadza się z własną pamięcią. */}
+    <p className="mt-2 text-xs text-muted">
+      Przydzielone: {balance.granted} · wykorzystane: {balance.used}
+      {balance.pendingCount > 0 &&
+        ` · w oczekiwaniu: ${balance.pendingDays} ${dayWord(balance.pendingDays)} (${balance.pendingCount})`}
+    </p>
+    {balance.granted === 0 ? (
+      // Brak przydziału to nie przekroczenie puli — na przełomie roku to stan
+      // zwykły, dopóki kierownik nie dopisze dni na nowy rok.
+      <p className="mt-2 text-xs text-muted">Kierownik nie przydzielił jeszcze dni na {year}.</p>
+    ) : (
+      balance.left < 0 && (
+        <p className="mt-2 text-xs text-danger-strong">
+          Saldo jest ujemne — urlop został udzielony ponad przydział.
+        </p>
+      )
+    )}
+  </Plate>
+);
+
+export default function Urlopy({ year, balances, absences }) {
   const router = useRouter();
   const refresh = () => router.replace(router.asPath, undefined, { scroll: false });
 
@@ -90,7 +135,16 @@ export default function Urlopy({ year, balance, absences }) {
   // dokładnie tak samo jak serwer przy zapisie.
   const workDays = countWorkingDays(dateFrom, dateTo);
   const poolKind = usesPool(kind);
-  const afterRequest = balance.left - (poolKind ? workDays : 0);
+  // Saldo z roku WNIOSKU, nie z bieżącego. Dla dat spoza wczytanych roczników
+  // salda nie znamy, więc nie pokazujemy żadnego zamiast cudzego.
+  const requestYear = Number(dateFrom.slice(0, 4));
+  const requestBalance = balances[requestYear];
+  const afterRequest = requestBalance ? requestBalance.left - (poolKind ? workDays : 0) : null;
+
+  // Przyszły rok pokazujemy dopiero, gdy coś się w nim dzieje — przez większość
+  // roku byłaby to płyta z samymi zerami.
+  const next = balances[year + 1];
+  const showNext = next.granted !== 0 || next.used > 0 || next.pendingCount > 0;
 
   // Każda zmiana pola gasi potwierdzenie: „Wysłano” przy innych danych
   // w formularzu sugerowałoby, że wysłały się właśnie te.
@@ -165,41 +219,18 @@ export default function Urlopy({ year, balance, absences }) {
     }
   };
 
-  const leftClass = classNames("font-mono text-3xl font-medium tabular-nums", {
-    "text-danger-strong": balance.left < 0,
-    "text-body": balance.left > 0,
-    "text-muted": balance.left === 0,
-  });
-
   return (
     <BaseLayout>
       <section>
         <PageHeader
           title="Moje urlopy"
-          description="Pula liczy się na rok kalendarzowy: dni przydzielone przez kierownika minus wykorzystane. Zwolnienia lekarskie i urlop bezpłatny puli nie ruszają."
+          description="Pula liczy się na rok kalendarzowy: dni przydzielone przez kierownika minus wykorzystane. Wniosek schodzi z puli roku, w którym wypada urlop. Zwolnienia lekarskie i urlop bezpłatny puli nie ruszają."
         />
 
-        <Plate className="mb-8 p-4">
-          <p className="text-xs font-semibold uppercase tracking-signage text-muted">
-            Urlop wypoczynkowy — pozostało na {year}
-          </p>
-          <p className={leftClass}>
-            {balance.left} {dayWord(balance.left)}
-          </p>
-          {/* Trzy liczby zamiast jednej: "zostało 21" bez "z 26" nie mówi, czy
-              to dużo, czy mało, a bez "wykorzystano 5" nie da się sprawdzić, czy
-              zgadza się z własną pamięcią. */}
-          <p className="mt-2 text-xs text-muted">
-            Przydzielone: {balance.granted} · wykorzystane: {balance.used}
-            {balance.pendingCount > 0 &&
-              ` · w oczekiwaniu: ${balance.pendingDays} ${dayWord(balance.pendingDays)} (${balance.pendingCount})`}
-          </p>
-          {balance.left < 0 && (
-            <p className="mt-2 text-xs text-danger-strong">
-              Saldo jest ujemne — urlop został udzielony ponad przydział.
-            </p>
-          )}
-        </Plate>
+        <div className="mb-8 flex flex-wrap gap-3">
+          <BalancePlate year={year} balance={balances[year]} />
+          {showNext && <BalancePlate year={year + 1} balance={next} />}
+        </div>
 
         <form onSubmit={submit} className="mb-10 flex flex-col">
           <h2 className="mb-4 text-sm font-bold uppercase tracking-signage">Nowy wniosek</h2>
@@ -254,13 +285,18 @@ export default function Urlopy({ year, balance, absences }) {
               <>
                 To <strong>{workDays}</strong> {dayWord(workDays)} roboczych
                 {poolKind ? (
-                  <>
-                    {" "}
-                    · po zatwierdzeniu zostanie{" "}
-                    <strong className={afterRequest < 0 ? "text-danger-strong" : undefined}>
-                      {afterRequest} {dayWord(afterRequest)}
-                    </strong>
-                  </>
+                  afterRequest === null ? (
+                    ` · zejdzie z puli na ${requestYear}`
+                  ) : (
+                    <>
+                      {" "}
+                      · po zatwierdzeniu zostanie{" "}
+                      <strong className={afterRequest < 0 ? "text-danger-strong" : undefined}>
+                        {afterRequest} {dayWord(afterRequest)}
+                      </strong>{" "}
+                      z puli na {requestYear}
+                    </>
+                  )
                 ) : (
                   " · ten rodzaj nie zdejmuje dni z puli"
                 )}

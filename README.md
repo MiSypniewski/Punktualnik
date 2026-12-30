@@ -798,7 +798,8 @@ nie pojedynczego dnia, więc jego wymiar trzeba policzyć.
 
 **Pracownik** — `/urlopy`: pula na bieżący rok (przydzielone / wykorzystane /
 pozostało), formularz wniosku i historia z możliwością anulowania, dopóki wniosek
-czeka na decyzję.
+czeka na decyzję. Gdy na przyszły rok są już dni albo wnioski, obok stoi druga
+płyta z pulą tego roku.
 
 **Kierownik** ma dwa ekrany, oba z własną pozycją w pasku stacyjnym.
 `/urlopy/zarzadzaj` to **obieg wniosków** (w pasku: „Wnioski”, zakładka
@@ -1144,6 +1145,9 @@ Rok rozliczeniowy bierze się z daty początkowej i dlatego wniosek nie może
 przechodzić przez sylwestra — inaczej jeden wpis musiałby dzielić dni między dwa
 salda i mieć dwa wymiary naraz. Raz na rok trzeba złożyć dwa wnioski i to jest
 tańsze niż tłumaczenie, czemu pula się nie zgadza.
+
+Urlop na styczeń wypisany w grudniu schodzi więc z puli **nowego** roku. Saldo „po
+zatwierdzeniu zostanie” liczy się z roku wniosku, u pracownika i u kierownika.
 
 Reguła ostatnia dubluje to, co widać w formularzu: listy „wybierz pracownika”
 pokazują wyłącznie konta aktywne (patrz niżej). Serwer sprawdza to jeszcze raz, bo
